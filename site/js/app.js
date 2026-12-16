@@ -80,6 +80,7 @@ async function overview() {
   </div>
   <div class="card mt">
     <div class="flex" style="justify-content:space-between"><h2>Mutual fund industry vs NEPSE</h2><div id="iper" class="flex"></div></div>
+    <div id="indstats"></div>
     <div class="chart tall" id="ind"></div>
     <div class="small muted" id="indnote"></div>
   </div>
@@ -146,26 +147,66 @@ async function drawIndustry() {
   let cur = "5y";
   const last = all.index[all.index.length - 1][0];
   const nFunds = all.funds.length ? all.funds[all.funds.length - 1][1] : 0;
-  $("#indnote").textContent = `NAV total return of every fund, dividends reinvested, weighted by fund size (AUM). Monthly steps before mid-2022, weekly after. Rebased to 100 at the start of the period. Latest week covers ${nFunds} funds with a fresh NAV. NEPSE is a price index and excludes dividends. Click a name above the chart to show or hide it.`;
+  $("#indnote").textContent = `NAV total return of every fund, dividends reinvested, weighted by fund size (AUM). Monthly steps before mid-2022, weekly after. Rebased to 100 at the start of the period, so the label at the end of each line is its total return. CAGR is the yearly growth rate that gives the same total return; for an index of funds it is the time-weighted return. Latest week covers ${nFunds} funds with a fresh NAV. NEPSE is a price index and excludes dividends. Click a name above the chart to show or hide it.`;
+  const COL = { "All funds": "#0b3d6b", "Closed end": "#2a9d8f", "Open end": "#8e5ea2", NEPSE: "#d9822b" };
+  const shown = { "All funds": true, "Closed end": false, "Open end": false, NEPSE: true };
+  let view = null, cache = {};
   const c = chart($("#ind"), {
-    grid: { left: 54, right: 24, top: 40, bottom: 54 },
+    grid: { left: 54, right: 70, top: 40, bottom: 54 },
     legend: { top: 0, selected: { "Closed end": false, "Open end": false } },
     xAxis: timeAxis, yAxis: { type: "value", scale: true }, dataZoom: zoom,
     tooltip: { trigger: "axis", valueFormatter: v => num(v) },
   });
+  // total return and CAGR between the first and last points of a line inside [s, e]
+  const stat = (data, s, e) => {
+    const pts = data.filter(p => p[0] >= s && p[0] <= e);
+    if (pts.length < 2) return null;
+    const [d0, v0] = pts[0], [d1, v1] = pts[pts.length - 1];
+    const yrs = (new Date(d1) - new Date(d0)) / 864e5 / 365;
+    const tot = v1 / v0 - 1;
+    return { tot, cagr: yrs >= 1 ? Math.pow(1 + tot, 1 / yrs) - 1 : null, d0, d1, yrs };
+  };
+  const tiles = () => {
+    if (!view) return;
+    const names = Object.keys(COL).filter(n => shown[n] && cache[n]);
+    const st = Object.fromEntries(names.map(n => [n, stat(cache[n], view[0], view[1])]));
+    const a = st["All funds"], b = st.NEPSE;
+    const any = Object.values(st).find(Boolean);
+    const span = any ? `${fdate(any.d0)} to ${fdate(any.d1)}, ${num(any.yrs, 1)} years` : "";
+    const tile = (label, color, big, sub) => `<div class="stat"><div class="lbl"><i style="background:${color}"></i>${label}</div><div class="val">${big}</div><div class="note">${sub}</div></div>`;
+    let h = names.filter(n => st[n]).map(n => tile(n, COL[n], pc(st[n].tot, 1), st[n].cagr != null ? `${pct(st[n].cagr, 1)} a year (CAGR)` : "Under 1 year, not annualised")).join("");
+    if (a && b) {
+      const ex = a.cagr != null && b.cagr != null ? `${pct(a.cagr - b.cagr, 1)} a year` : "";
+      h += tile("Funds vs NEPSE", "#9aa5b1", `<span class="${cls(a.tot - b.tot)}">${a.tot - b.tot > 0 ? "+" : ""}${num((a.tot - b.tot) * 100, 1)} pts</span>`, ex ? `${ex} ahead in CAGR` : "Difference in total return");
+    }
+    $("#indstats").innerHTML = `<div class="statstrip">${h}</div><div class="small muted">${span}. Drag the slider under the chart and these update for the range you pick.</div>`;
+  };
   const draw = () => {
     const days = periods.find(p => p[0] === cur)[1];
     const target = days ? new Date(new Date(last).getTime() - days * 864e5).toISOString().slice(0, 10) : all.index[0][0];
     // start every line on the same date: the industry point on or before the lookback date, as in the table below
     const from = (all.index.filter(p => p[0] <= target).pop() || all.index[0])[0];
-    const series = lines.filter(([k]) => G[k] && G[k].index.length).map(([k, name, w], i) => ({
-      name, type: "line", showSymbol: false, data: rebase(G[k].index, from), lineStyle: { width: w }, color: ["#0b3d6b", "#2a9d8f", "#8e5ea2"][i],
-      endLabel: k === "all" ? { show: true, formatter: p => num(p.value[1], 1), color: "#0b3d6b", fontWeight: "bold" } : undefined }));
-    series.push({ name: "NEPSE", type: "line", showSymbol: false, color: "#d9822b", lineStyle: { width: 1.6 },
-      data: rebase(S.nepse.filter(p => p[0] <= last), from),
-      endLabel: { show: true, formatter: p => num(p.value[1], 1), color: "#d9822b", fontWeight: "bold" } });
-    c.setOption({ series, grid: { right: 56 } }, { replaceMerge: ["series"] });
+    cache = {};
+    const series = lines.filter(([k]) => G[k] && G[k].index.length).map(([k, name, w]) => {
+      cache[name] = rebase(G[k].index, from);
+      return { name, type: "line", showSymbol: false, data: cache[name], lineStyle: { width: w }, color: COL[name] };
+    });
+    cache.NEPSE = rebase(S.nepse.filter(p => p[0] <= last), from);
+    series.push({ name: "NEPSE", type: "line", showSymbol: false, color: COL.NEPSE, lineStyle: { width: 1.6 }, data: cache.NEPSE });
+    // label each line's end with its total return over the window
+    series.forEach(se => { se.endLabel = { show: true, color: se.color, fontWeight: "bold", formatter: p => `${p.value[1] >= 100 ? "+" : ""}${num(p.value[1] - 100, 1)}%` }; });
+    c.setOption({ series, dataZoom: [{ start: 0, end: 100 }, { start: 0, end: 100 }] }, { replaceMerge: ["series"] });
+    view = [from, last];
+    tiles();
   };
+  c.on("datazoom", () => {
+    const o = c.getOption().dataZoom[0];
+    if (o.startValue == null) return;
+    const iso = v => new Date(v).toISOString().slice(0, 10);
+    view = [iso(o.startValue), iso(o.endValue)];
+    tiles();
+  });
+  c.on("legendselectchanged", e => { Object.assign(shown, e.selected); tiles(); });
   $("#iper").innerHTML = periods.map(p => `<span class="pill ${p[0] === cur ? "on" : ""}" data-p="${p[0]}">${p[0] === "all" ? "Max" : p[0].toUpperCase()}</span>`).join("");
   $("#iper").querySelectorAll(".pill").forEach(p => p.onclick = () => { cur = p.dataset.p; $("#iper").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === p)); draw(); });
   draw();

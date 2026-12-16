@@ -61,3 +61,10 @@ details summary{cursor:pointer;color:var(--navy2);font-size:14px}
   main{padding:12px 10px 30px}
   .kpi .val{font-size:19px}
 }
+
+.statstrip{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 4px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:150px;flex:1 1 150px;max-width:240px}
+.stat .lbl{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.stat .lbl i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.stat .val{font-size:22px;font-weight:600;line-height:1.2;margin-top:2px}
+.stat .note{font-size:12px;color:var(--muted)}
