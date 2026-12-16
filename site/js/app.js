@@ -147,12 +147,13 @@ async function drawIndustry() {
   let cur = "5y";
   const last = all.index[all.index.length - 1][0];
   const nFunds = all.funds.length ? all.funds[all.funds.length - 1][1] : 0;
-  $("#indnote").textContent = `NAV total return of every fund, dividends reinvested, weighted by fund size (AUM). Monthly steps before mid-2022, weekly after. Rebased to 100 at the start of the period, so the label at the end of each line is its total return. CAGR is the yearly growth rate that gives the same total return; for an index of funds it is the time-weighted return. Latest week covers ${nFunds} funds with a fresh NAV. NEPSE is a price index and excludes dividends. Click a name above the chart to show or hide it.`;
+  $("#indnote").textContent = `NAV total return of every fund, dividends reinvested, weighted by fund size (AUM). Monthly steps before mid-2022, weekly after. Rebased to 100 at the start of the period, so the label at the end of each line is its total return. CAGR is the yearly growth rate that gives the same total return; for an index of funds it is the time-weighted return. Latest week covers ${nFunds} funds with a fresh NAV. NEPSE is a price index and excludes dividends. Click a name above the chart to show or hide it. Click two dates on the chart to see the return between them.`;
   const COL = { "All funds": "#0b3d6b", "Closed end": "#2a9d8f", "Open end": "#8e5ea2", NEPSE: "#d9822b" };
+  const RK = { "All funds": "a", "Closed end": "c", "Open end": "o", NEPSE: "n" };  // label style key per line
   const shown = { "All funds": true, "Closed end": false, "Open end": false, NEPSE: true };
   let view = null, cache = {};
   const c = chart($("#ind"), {
-    grid: { left: 54, right: 70, top: 40, bottom: 54 },
+    grid: { left: 54, right: 70, top: 52, bottom: 54 },
     legend: { top: 0, selected: { "Closed end": false, "Open end": false } },
     xAxis: timeAxis, yAxis: { type: "value", scale: true }, dataZoom: zoom,
     tooltip: { trigger: "axis", valueFormatter: v => num(v) },
@@ -166,10 +167,12 @@ async function drawIndustry() {
     const tot = v1 / v0 - 1;
     return { tot, cagr: yrs >= 1 ? Math.pow(1 + tot, 1 / yrs) - 1 : null, d0, d1, yrs };
   };
+  let pick = [];  // dates the user clicked on the chart: [] none, [start], or [start, end]
   const tiles = () => {
     if (!view) return;
+    const rng = pick.length === 2 ? pick : view;
     const names = Object.keys(COL).filter(n => shown[n] && cache[n]);
-    const st = Object.fromEntries(names.map(n => [n, stat(cache[n], view[0], view[1])]));
+    const st = Object.fromEntries(names.map(n => [n, stat(cache[n], rng[0], rng[1])]));
     const a = st["All funds"], b = st.NEPSE;
     const any = Object.values(st).find(Boolean);
     const span = any ? `${fdate(any.d0)} to ${fdate(any.d1)}, ${num(any.yrs, 1)} years` : "";
@@ -179,8 +182,46 @@ async function drawIndustry() {
       const ex = a.cagr != null && b.cagr != null ? `${pct(a.cagr - b.cagr, 1)} a year` : "";
       h += tile("Funds vs NEPSE", "#9aa5b1", `<span class="${cls(a.tot - b.tot)}">${a.tot - b.tot > 0 ? "+" : ""}${num((a.tot - b.tot) * 100, 1)} pts</span>`, ex ? `${ex} ahead in CAGR` : "Difference in total return");
     }
-    $("#indstats").innerHTML = `<div class="statstrip">${h}</div><div class="small muted">${span}. Drag the slider under the chart and these update for the range you pick.</div>`;
+    const help = pick.length === 2 ? `Showing the two dates you clicked. <a href="#" id="indclear">Clear</a> to go back to the full range.`
+      : pick.length === 1 ? `Start set at ${fdate(pick[0])}. Now click the end date on the chart.`
+      : `Click any two dates on the chart to see the return between them. The slider under the chart works too.`;
+    $("#indstats").innerHTML = `<div class="statstrip">${h}</div><div class="small muted">${span}. ${help}</div>`;
+    const clr = $("#indclear");
+    if (clr) clr.onclick = ev => { ev.preventDefault(); setPick([]); };
   };
+  // show the clicked dates on the chart: a line at each, and the range between them shaded
+  const setPick = arr => {
+    pick = arr;
+    const ml = pick.map(d => ({ xAxis: d, label: { formatter: fdate(d), position: "end", color: "#555", fontSize: 11 } }));
+    // callout inside the shaded range with each shown line's total return between the two dates
+    const txt = pick.length === 2 ? Object.keys(COL).filter(n => shown[n] && cache[n]).map(n => {
+      const r = stat(cache[n], pick[0], pick[1]);
+      return r ? `{k|${n}} {${RK[n]}|${pct(r.tot, 1)}}` : "";
+    }).filter(Boolean).join("   ") : "";
+    const ma = pick.length === 2 ? [[{ xAxis: pick[0], label: { show: true, position: "insideTop", distance: 8, formatter: txt, backgroundColor: "rgba(255,255,255,0.9)", padding: [4, 8], borderRadius: 4,
+      rich: Object.assign({ k: { color: "#555", fontSize: 11, padding: [0, 4, 0, 0] } }, ...Object.keys(COL).map(n => ({ [RK[n]]: { color: COL[n], fontWeight: "bold", fontSize: 12 } }))) } }, { xAxis: pick[1] }]] : [];
+    c.setOption({ series: [{ markLine: { silent: true, symbol: "none", lineStyle: { color: "#555", type: "dashed", width: 1 }, data: ml }, markArea: { silent: true, itemStyle: { color: "rgba(11,61,107,0.07)" }, data: ma } }] });
+    tiles();
+  };
+  // snap a clicked date to the nearest industry point, so every line is measured from the same date
+  const snap = ms => {
+    const pts = cache["All funds"] || [];
+    let best = null, bd = Infinity;
+    for (const p of pts) { const d = Math.abs(new Date(p[0]) - ms); if (d < bd) { bd = d; best = p[0]; } }
+    return best;
+  };
+  const zr = c.getZr && c.getZr();
+  if (zr) {
+    zr.on("click", ev => {
+      if (!c.containPixel("grid", [ev.offsetX, ev.offsetY])) return;
+      const ms = c.convertFromPixel({ xAxisIndex: 0 }, ev.offsetX);
+      const d = snap(ms);
+      if (!d) return;
+      if (pick.length !== 1) setPick([d]);
+      else if (d === pick[0]) return;
+      else setPick([pick[0], d].sort());
+    });
+  }
   const draw = () => {
     const days = periods.find(p => p[0] === cur)[1];
     const target = days ? new Date(new Date(last).getTime() - days * 864e5).toISOString().slice(0, 10) : all.index[0][0];
@@ -197,6 +238,7 @@ async function drawIndustry() {
     series.forEach(se => { se.endLabel = { show: true, color: se.color, fontWeight: "bold", formatter: p => `${p.value[1] >= 100 ? "+" : ""}${num(p.value[1] - 100, 1)}%` }; });
     c.setOption({ series, dataZoom: [{ start: 0, end: 100 }, { start: 0, end: 100 }] }, { replaceMerge: ["series"] });
     view = [from, last];
+    pick = [];
     tiles();
   };
   c.on("datazoom", () => {
@@ -206,7 +248,7 @@ async function drawIndustry() {
     view = [iso(o.startValue), iso(o.endValue)];
     tiles();
   });
-  c.on("legendselectchanged", e => { Object.assign(shown, e.selected); tiles(); });
+  c.on("legendselectchanged", e => { Object.assign(shown, e.selected); pick.length ? setPick(pick) : tiles(); });
   $("#iper").innerHTML = periods.map(p => `<span class="pill ${p[0] === cur ? "on" : ""}" data-p="${p[0]}">${p[0] === "all" ? "Max" : p[0].toUpperCase()}</span>`).join("");
   $("#iper").querySelectorAll(".pill").forEach(p => p.onclick = () => { cur = p.dataset.p; $("#iper").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === p)); draw(); });
   draw();
