@@ -170,7 +170,7 @@ def build_fund(f, nav_pairs, px_pairs, dividends, live, nepse, cfg, today):
         "div_events": events, "sip": sip, "sip_nepse": sip_nepse, "lump": lump, "price_sip": price_sip,
         "drawdown_series": dd_series,
     }
-    return row, detail
+    return row, detail, (tr, nav)
 
 
 def main():
@@ -184,11 +184,15 @@ def main():
     today = a.today or datetime.now(NPT).strftime("%Y-%m-%d %H:%M")
     (out / "funds").mkdir(parents=True, exist_ok=True)
 
-    rows = []
+    rows, groups = [], defaultdict(list)
     for f in funds:
-        row, detail = build_fund(f, nav.get(f["symbol"], []), px.get(f["symbol"], []), divs.get(f["symbol"], []),
+        row, detail, (tr_f, nav_f) = build_fund(f, nav.get(f["symbol"], []), px.get(f["symbol"], []), divs.get(f["symbol"], []),
                                  live.get(f["symbol"]), nepse, cfg, today)
         rows.append(row)
+        units_f = num(f.get("units"))
+        if units_f:
+            groups["all"].append((tr_f, nav_f, units_f))
+            groups["closed" if f["type"] == "Closed End" else "open"].append((tr_f, nav_f, units_f))
         with open(out / "funds" / f"{f['symbol']}.json", "w") as fh:
             json.dump(detail, fh, separators=(",", ":"))
 
@@ -214,6 +218,18 @@ def main():
     }
     with open(out / "summary.json", "w") as fh:
         json.dump(summary, fh, separators=(",", ":"))
+    industry = {"note": "AUM-weighted weekly NAV total return of all funds, dividends reinvested", "groups": {}}
+    for key in ("all", "closed", "open"):
+        idx, cnt = M.industry_index(groups[key], weekly_min_funds=5 if key == "open" else 15)
+        ser = M.Series(idx)
+        industry["groups"][key] = {
+            "index": idx, "funds": cnt,
+            "periods": M.all_periods(ser, nepse, ser.last) if len(ser) else {},
+            "fiscal": M.fiscal_returns(ser, nepse, today[:10]) if len(ser) else [],
+            "calendar": M.calendar_returns(ser, nepse, today[:10]) if len(ser) else [],
+        }
+    with open(out / "industry.json", "w") as fh:
+        json.dump(industry, fh, separators=(",", ":"))
     with open(out / "nepse.json", "w") as fh:
         json.dump(nepse.pairs(), fh, separators=(",", ":"))
     print(f"Built {len(rows)} funds into {out} ({summary['generated_at']})")

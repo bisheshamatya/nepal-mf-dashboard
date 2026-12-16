@@ -1,7 +1,7 @@
 /* Nepal Mutual Fund Dashboard: static single-page app. All heavy maths is precomputed in /data/*.json;
    the SIP simulator recomputes in the browser so any amount, date and step-up can be tried. */
 "use strict";
-const S = { summary: null, nepse: null, details: {}, sort: { key: "r1y", dir: -1 }, filters: { type: "live", q: "", mgr: "" } };
+const S = { summary: null, nepse: null, industry: null, details: {}, sort: { key: "r1y", dir: -1 }, filters: { type: "live", q: "", mgr: "" } };
 const COLORS = ["#0b3d6b", "#d9822b", "#2a9d8f", "#8e5ea2", "#c0392b", "#6c7a89"];
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
@@ -78,6 +78,15 @@ async function overview() {
     ${kpi("Average closed-end discount", pct(avgDisc), `${disc.filter(f => f.discount < 0).length} of ${disc.length} trade below NAV`)}
     ${kpi("Beat NEPSE over 1 year", `${beat} of ${ranked.length}`, "NAV total return vs NEPSE")}
   </div>
+  <div class="card mt">
+    <div class="flex" style="justify-content:space-between"><h2>Mutual fund industry vs NEPSE</h2><div id="iper" class="flex"></div></div>
+    <div class="chart tall" id="ind"></div>
+    <div class="small muted" id="indnote"></div>
+  </div>
+  <div class="grid two mt">
+    <div class="card"><h2>Industry returns vs NEPSE</h2><div id="indper"></div></div>
+    <div class="card"><h2>Fiscal-year returns (BS): industry vs NEPSE</h2><div id="indfy"></div></div>
+  </div>
   <div class="grid two mt">
     <div class="card"><h2>Top 5 by 1-year return</h2>${miniTable(ranked.slice(0, 5))}</div>
     <div class="card"><h2>Bottom 5 by 1-year return</h2>${miniTable(ranked.slice(-5).reverse())}</div>
@@ -87,6 +96,7 @@ async function overview() {
     <div class="card"><h2>Fund AUM by manager</h2><div class="small muted" id="c2note"></div><div class="chart" id="c2" style="height:${Math.max(420, ranked.length * 15 + 60)}px"></div></div>
   </div>
   <div class="card mt"><h2>Data freshness</h2>${healthTable()}</div>`;
+  drawIndustry();
   const top = ranked.slice().reverse();
   chart($("#c1"), {
     grid: { left: 70, right: 20, top: 20, bottom: 30 },
@@ -125,6 +135,47 @@ async function overview() {
       },
     }],
   });
+}
+// ---------- industry index
+async function drawIndustry() {
+  if (!S.industry) { try { S.industry = await getJSON("data/industry.json"); } catch (e) { $("#ind").innerHTML = '<p class="muted">Industry data not built yet.</p>'; return; } }
+  const G = S.industry.groups, all = G.all;
+  if (!all || !all.index.length) return;
+  const lines = [["all", "All funds", 2.6], ["closed", "Closed end", 1.4], ["open", "Open end", 1.4]];
+  const periods = [["1y", 365], ["3y", 1095], ["5y", 1826], ["all", 0]];
+  let cur = "5y";
+  const last = all.index[all.index.length - 1][0];
+  const nFunds = all.funds.length ? all.funds[all.funds.length - 1][1] : 0;
+  $("#indnote").textContent = `NAV total return of every fund, dividends reinvested, weighted by fund size (AUM). Monthly steps before mid-2022, weekly after. Rebased to 100 at the start of the period. Latest week covers ${nFunds} funds with a fresh NAV. NEPSE is a price index and excludes dividends. Click a name above the chart to show or hide it.`;
+  const c = chart($("#ind"), {
+    grid: { left: 54, right: 24, top: 40, bottom: 54 },
+    legend: { top: 0, selected: { "Closed end": false, "Open end": false } },
+    xAxis: timeAxis, yAxis: { type: "value", scale: true }, dataZoom: zoom,
+    tooltip: { trigger: "axis", valueFormatter: v => num(v) },
+  });
+  const draw = () => {
+    const days = periods.find(p => p[0] === cur)[1];
+    const target = days ? new Date(new Date(last).getTime() - days * 864e5).toISOString().slice(0, 10) : all.index[0][0];
+    // start every line on the same date: the industry point on or before the lookback date, as in the table below
+    const from = (all.index.filter(p => p[0] <= target).pop() || all.index[0])[0];
+    const series = lines.filter(([k]) => G[k] && G[k].index.length).map(([k, name, w], i) => ({
+      name, type: "line", showSymbol: false, data: rebase(G[k].index, from), lineStyle: { width: w }, color: ["#0b3d6b", "#2a9d8f", "#8e5ea2"][i],
+      endLabel: k === "all" ? { show: true, formatter: p => num(p.value[1], 1), color: "#0b3d6b", fontWeight: "bold" } : undefined }));
+    series.push({ name: "NEPSE", type: "line", showSymbol: false, color: "#d9822b", lineStyle: { width: 1.6 },
+      data: rebase(S.nepse.filter(p => p[0] <= last), from),
+      endLabel: { show: true, formatter: p => num(p.value[1], 1), color: "#d9822b", fontWeight: "bold" } });
+    c.setOption({ series, grid: { right: 56 } }, { replaceMerge: ["series"] });
+  };
+  $("#iper").innerHTML = periods.map(p => `<span class="pill ${p[0] === cur ? "on" : ""}" data-p="${p[0]}">${p[0] === "all" ? "Max" : p[0].toUpperCase()}</span>`).join("");
+  $("#iper").querySelectorAll(".pill").forEach(p => p.onclick = () => { cur = p.dataset.p; $("#iper").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === p)); draw(); });
+  draw();
+  const keys = ["1m", "3m", "6m", "ytd", "1y", "3y", "5y", "inception"];
+  const lab = k => k === "inception" ? `Since ${fdate(all.index[0][0])}` : PERIOD_LABELS[k];
+  $("#indper").innerHTML = `<table><tr><th class="l">Period</th><th>All funds</th><th>Closed end</th><th>Open end</th><th>NEPSE</th><th>Difference</th></tr>${keys.map(k => {
+    const a = all.periods[k], ce = G.closed && G.closed.periods[k], oe = G.open && G.open.periods[k];
+    return `<tr><td class="l">${lab(k)}${a && a.annualised ? ' <span class="small muted">p.a.</span>' : ""}</td><td>${a ? pc(a.ret) : "n/a"}</td><td>${ce ? pc(ce.ret) : '<span class="muted">n/a</span>'}</td><td>${oe && k !== "inception" ? pc(oe.ret) : '<span class="muted">n/a</span>'}</td><td>${a ? pc(a.nepse) : ""}</td><td>${a ? pc(a.alpha) : ""}</td></tr>`;
+  }).join("")}</table><div class="small muted">Difference is all funds minus NEPSE. Open end shows n/a where its history is shorter than the period.</div>`;
+  $("#indfy").innerHTML = yearTable(all.fiscal, "All funds");
 }
 const kpi = (l, v, n) => `<div class="card kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="note">${n}</div></div>`;
 function miniTable(rows) {
@@ -284,7 +335,7 @@ function riskTable(d) {
   return `<table>${rows.map(x => `<tr><td class="l">${x[0]}</td><td>${x[1]}</td><td class="l small muted">${x[2] || ""}</td></tr>`).join("")}</table><p class="small muted">Window: ${num(r.window_years, 1)} years of weekly NAV. Risk figures need at least 26 weeks.</p>`;
 }
 const rollNote = (r, l) => r.pct_beat == null ? "Not enough history yet." : `Beat NEPSE in ${pct(r.pct_beat, 0, false)} of rolling ${l} windows. Range ${pct(r.min, 1)} to ${pct(r.max, 1)}, average ${pct(r.avg, 1)}.`;
-const yearTable = rows => rows.length ? `<table><tr><th class="l">Year</th><th>Fund</th><th>NEPSE</th><th>Difference</th></tr>${rows.slice().reverse().map(r => `<tr><td class="l">${r.period}${r.partial ? ' <span class="small muted">part</span>' : ""}</td><td>${pc(r.ret)}</td><td>${pc(r.nepse)}</td><td>${pc(isNum(r.nepse) ? r.ret - r.nepse : null)}</td></tr>`).join("")}</table>` : '<p class="muted">No full periods yet.</p>';
+const yearTable = (rows, label = "Fund") => rows.length ? `<table><tr><th class="l">Year</th><th>${label}</th><th>NEPSE</th><th>Difference</th></tr>${rows.slice().reverse().map(r => `<tr><td class="l">${r.period}${r.partial ? ' <span class="small muted">part</span>' : ""}</td><td>${pc(r.ret)}</td><td>${pc(r.nepse)}</td><td>${pc(isNum(r.nepse) ? r.ret - r.nepse : null)}</td></tr>`).join("")}</table>` : '<p class="muted">No full periods yet.</p>';
 function divTable(d) {
   if (!d.dividends.length) return '<p class="muted">No dividends recorded.</p>';
   return `<table><tr><th class="l">Fiscal year</th><th>Cash %</th><th>Bonus %</th><th>NRs. per unit</th><th>Announced</th><th>Book closure</th></tr>${d.dividends.filter(x => x.cash_pct || x.bonus_pct || x.book_closure).map(x => `<tr><td class="l">${esc(x.fy || "")}</td><td>${num(x.cash_pct)}</td><td>${x.bonus_pct ? num(x.bonus_pct) : ""}</td><td>${num((x.cash_pct || 0) / 10)}</td><td>${fdate(x.announced)}</td><td>${x.book_closure ? fdate(x.book_closure) : '<span class="amber">not found, estimated from NAV</span>'}</td></tr>`).join("")}</table>`;
@@ -448,6 +499,7 @@ async function methodPage() {
   <h2>Dividend-adjusted NAV</h2><p>Every return starts from a total return index. On the first NAV published on or after a dividend's book closure date (the ex-dividend NAV), the cash dividend per unit (dividend % of the NRs. 10 par value) is treated as reinvested at that NAV, and bonus units increase the units held. Without this, funds that pay dividends would look worse than they are. Where a book closure date is missing, the ex-date is estimated from the NAV fall closest to the dividend amount, and is flagged.</p>
   <h2>TWRR (time-weighted return)</h2><p>The chained return of the adjusted NAV between observations. It removes the effect of when investors put money in or took it out, so it measures the fund manager's skill. It is the main ranking measure.</p>
   <h2>CAGR and period returns</h2><p>Point-to-point returns use the nearest NAV on or before each lookback date. Periods under 1 year (1W, 1M, 3M, 6M, YTD) are absolute. Periods of 1 year or more are annualised (CAGR). A fund younger than a period shows n/a, never 0%. YTD runs from 1 Shrawan, the start of Nepal's fiscal year.</p>
+  <h2>Industry index</h2><p>The industry line on the overview combines all mutual funds into one index. In each step, every fund with a NAV close to both ends of the step counts, weighted by its size at the start of the step (units multiplied by NAV, using each fund's latest known number of units). Returns use the dividend-adjusted NAV, so dividends are reinvested. Until 2022 most funds published only monthly NAVs, so the index moves month to month until weekly NAVs cover at least 15 funds every week, and week to week after that. A one-week move of more than 25% (40% for a month) is treated as a data error and left out. If fewer than 3 funds report in a step, the step is joined to the next one. Closed-end and open-end versions use the same method on each group. The index starts in the first month with at least 3 funds reporting.</p>
   <h2>XIRR (money-weighted return) and SIP</h2><p>XIRR is the annual rate that makes the value of all cash flows (each instalment, any cash dividends and the final value) equal to zero. It is the right measure for an investor's own experience when money goes in at different times, such as a monthly SIP. The SIP buys at the latest price on or before each instalment date: NAV for open-end funds, the market price for closed-end funds. The first instalment is on the start date, then on the chosen day of each following month. XIRR is shown only once the SIP is at least 1 year old.</p>
   <h2>Closed-end funds: two lenses</h2><p><b>NAV total return</b> shows how well the manager invested. <b>Market price total return</b> shows what a buyer on NEPSE earned, with dividends reinvested at the market price. <b>Discount / premium</b> is price / latest NAV minus 1, with the NAV date shown. The z-score compares today's discount with the fund's own last 12 months. <b>Maturity pull</b> = (NAV / price) raised to the power (1 / years to maturity), minus 1: the extra yearly return if the discount closes by maturity and NAV stays the same.</p>
   <h2>Risk</h2><p>Computed on weekly data (closed-end NAVs are weekly) over the last 3 years, or the fund's life if shorter, with at least 26 weeks needed. Volatility is annualised by the square root of 52. Sharpe = (annualised return minus the risk-free rate) / volatility; the risk-free rate is the 364-day Treasury bill yield in <code>data/config.json</code>. Beta and Jensen's alpha are against NEPSE.</p>

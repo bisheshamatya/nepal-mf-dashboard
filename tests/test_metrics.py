@@ -83,3 +83,17 @@ def test_estimated_ex_date_uses_largest_nav_fall():
     ev = M.dividend_events([{"fy": "2080/2081", "cash_pct": 10, "bonus_pct": None,
                              "announced": "2024-08-01", "book_closure": None}], nav)
     assert ev == [{"ex_date": "2024-08-02", "cash": 1.0, "bonus": 0.0, "source": "estimated"}]
+
+
+def test_industry_index_weights_by_aum():
+    from metrics import Series, industry_index
+    days = ["2026-01-02", "2026-01-09", "2026-01-16"]
+    a = Series(list(zip(days, [10.0, 11.0, 11.0])))       # +10% in week 1
+    b = Series(list(zip(days, [10.0, 10.0, 12.0])))       # +20% in week 2
+    c = Series(list(zip(days, [10.0, 10.0, 10.0])))
+    idx, cnt = industry_index([(a, a, 300), (b, b, 100), (c, c, 100)], weekly_min_funds=1)
+    assert idx[0] == ("2026-01-02", 100.0)
+    # week 1: (300*10% + 0 + 0) / 500 = 6%; week 2: weights 300*11, 100*10, 100*10 -> 200/5300
+    assert abs(idx[1][1] - 106.0) < 1e-3
+    assert abs(idx[2][1] - 106.0 * (1 + 0.2 * 1000 / 5300)) < 1e-3
+    assert [n for _, n in cnt] == [3, 3]

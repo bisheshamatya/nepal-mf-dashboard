@@ -443,3 +443,97 @@ def discount_history(price: Series, nav: Series):
 
 def price_events(dividends: list[dict], price: Series):
     return dividend_events(dividends, price, estimate=False)
+
+
+# ----------------------------------------------------------------- industry index
+def _month_ends(first: date, last: date):
+    out, y, m = [], first.year, first.month
+    while True:
+        nxt = date(y + (m == 12), m % 12 + 1, 1)
+        me = nxt - timedelta(days=1)
+        if me >= last:
+            break
+        if me >= first:
+            out.append(me)
+        y, m = nxt.year, nxt.month
+    return out
+
+
+def _fridays(first: date, last: date):
+    g = first + timedelta(days=(4 - first.weekday()) % 7 or 7)
+    out = []
+    while g < last:
+        out.append(g)
+        g += timedelta(days=7)
+    return out
+
+
+def _chain(funds, grid, min_funds, max_week_move):
+    """Chain AUM-weighted returns over the grid dates. A fund counts in a step when it has a NAV
+    close to both ends (within 14 days on weekly steps, 20 on monthly ones). When fewer than
+    `min_funds` count, the step is stretched to the next grid date instead of guessing."""
+    def fresh(series, day, lim):
+        p = series.on_or_before(day.isoformat())
+        return p if p and (day - d(p[0])).days <= lim else None
+
+    level, out, counts = 100.0, [], []
+    a = grid[0] if grid else None
+    for b in grid[1:]:
+        span = (b - a).days
+        lim, cap = (14, max_week_move) if span <= 8 else (20, max_week_move * 1.6)
+        num_, den, n = 0.0, 0.0, 0
+        for tr, nav, units in funds:
+            s, e, v = fresh(tr, a, lim), fresh(tr, b, lim), fresh(nav, a, lim)
+            if not (s and e and v) or s[0] == e[0]:
+                continue
+            r = e[1] / s[1] - 1
+            if abs(r) > cap:
+                continue
+            w = units * v[1]
+            num_, den, n = num_ + w * r, den + w, n + 1
+        if n < min_funds or (n == 0 and min_funds > 0):
+            if not out:                    # not started yet: move the start forward
+                a = b
+            continue
+        if not out:
+            out.append((a.isoformat(), 100.0))
+        if den:
+            level *= 1 + num_ / den
+        out.append((b.isoformat(), round(level, 4)))
+        counts.append((b.isoformat(), n))
+        a = b
+    return out, counts
+
+
+def industry_index(funds, min_funds: int = 3, weekly_min_funds: int = 15, max_week_move: float = 0.25):
+    """AUM-weighted total return index of a group of funds, rebased to 100.
+
+    funds: list of (tr Series, nav Series, units); weight = units x NAV at the start of each step.
+    Older NAV history is mostly monthly, so the index steps month-end to month-end until weekly
+    NAVs cover at least `weekly_min_funds` funds every week from then on, and weekly after that.
+    Returns (index pairs, fund-count pairs)."""
+    funds = [(tr, nav, u) for tr, nav, u in funds if len(tr) and u]
+    if not funds:
+        return [], []
+    first = d(min(tr.first for tr, _, _ in funds))
+    last = d(max(tr.last for tr, _, _ in funds))
+    # find when weekly coverage becomes dependable
+    wk_grid = [first] + _fridays(first, last) + [last]
+    _, wk_counts = _chain(funds, wk_grid, 0, max_week_move)
+    switch = None
+    for dt, n in reversed(wk_counts[:-1]):            # the newest week may still be filling in
+        if n < weekly_min_funds:
+            break
+        switch = d(dt)
+    months = _month_ends(first, last)
+    if switch is None:
+        grid = [first] + months + [last]
+    else:
+        m0 = max([m for m in months if m <= switch], default=first)
+        grid = [first] + [m for m in months if m < m0] + [m0] + _fridays(m0, last) + [last]
+    grid = sorted(set(grid))
+    idx, cnt = _chain(funds, grid, min_funds, max_week_move)
+    # the newest step may hold only the few funds that have reported so far
+    if len(cnt) > 1 and cnt[-1][1] < 0.5 * cnt[-2][1]:
+        cnt.pop(); idx.pop()
+    return idx, cnt
