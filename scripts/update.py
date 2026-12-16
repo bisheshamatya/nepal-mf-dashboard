@@ -89,7 +89,7 @@ def update_navs(http, data: Path, status: Status, today: str):
     na = attempt(status, "nepsealpha_nav", lambda: S.parse_nepsealpha_navs(http.get(S.NEPSEALPHA_NAV_URL)))
     ss = {}
     for typ in ("-1", "1"):
-        got = attempt(status, f"sharesansar_nav_{'closed' if typ == '-1' else 'open'}",
+        got = attempt(status, "sharesansar_nav",
                       lambda: fetch_sharesansar_navs(http, typ))
         if got:
             for v in got.values():
