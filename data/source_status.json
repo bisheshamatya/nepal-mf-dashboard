@@ -1,10 +1,10 @@
 {
   "nepsealpha_nav": {
-    "last_attempt": "2026-12-16 11:01",
+    "last_attempt": "2026-12-16 11:04",
     "ok": true,
     "note": "61 funds",
-    "last_success": "2026-12-16 11:01",
-    "rows_added": 109
+    "last_success": "2026-12-16 11:04",
+    "rows_added": 0
   },
   "sharesansar_nav_closed": {
     "last_attempt": "2026-12-16 11:01",
@@ -45,5 +45,12 @@
     "note": "63 symbols",
     "rows_added": 367,
     "last_success": "2026-12-16 11:01"
+  },
+  "sharesansar_nav": {
+    "last_attempt": "2026-12-16 11:04",
+    "ok": true,
+    "note": "63 funds",
+    "rows_added": 22,
+    "last_success": "2026-12-16 11:04"
   }
 }
