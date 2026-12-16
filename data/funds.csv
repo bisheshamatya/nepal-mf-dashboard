@@ -9,7 +9,7 @@ SLCF,Sanima Large Cap Fund,Closed End,Sanima Capital Limted,https://www.sanima.c
 KEF,Kumari Equity Fund,Closed End,Kumari Capital Limited,https://kumaricapital.com/,2021-03-18,2031-03-19,100000000.0
 SBCF,Sunrise Bluechip Fund,Closed End,LS Capital Limited,https://lscapital.com.np/services/mutual-fund/scheme/sunrise-blue-chip-fund,2021-03-26,2031-03-25,125000000.0
 PSF,Prabhu Select Fund,Closed End,Prabhu Capital Limited,https://www.prabhucapital.com/mutual-fund?tabKey=PSF,2021-05-28,2028-05-26,125000000.0
-NIBSF2,NIBL Samriddhi Fund - 2,Closed End,NIMB Ace Capital Limted,https://nimbacecapital.com/services/mutual-funds/nav-samriddhi-fund-ii/,2021-05-07,2031-05-05,150000000.0
+NIBSF2,NIBL Samriddhi Fund - 2,Closed End,NIMB Ace Capital Limted,https://nimbacecapital.com/services/mutual-funds/nav-samriddhi-fund-ii/,2021-05-07,2031-05-05,120000000.0
 NICSF,NIC Asia Select-30,Closed End,Nic Asia Capital Limited,https://www.nicasiacapital.com/nav-details?category=6&year=2025&type=1,2021-07-04,2028-07-03,125000000.0
 RMF1,RBB Mutual Fund 1,Closed End,RBB Merchant Banking Limited,https://www.rbbmbl.com.np/mutual-fund/rbb-mutual-fund-1,2021-07-22,2028-07-21,125000000.0
 NBF3,Nabil Balanced Fund III,Closed End,Nabil Investment Banking Limited,https://nabilinvest.com.np/investment-banking/mutual-funds/nabil-balanced-fund-iii/,2021-09-23,2031-09-22,125000000.0
@@ -17,7 +17,7 @@ MMF1,Mega Mutual Fund - 1,Closed End,NIMB Ace Capital Limted,https://nimbacecapi
 KDBY,Kumari Dhanabriddhi Yojana,Closed End,Kumari Capital Limited,https://kumaricapital.com/,2022-06-17,2032-06-16,122507259.0
 NICFC,NIC Asia Flexi Cap Fund,Closed End,Nic Asia Capital Limited,https://www.nicasiacapital.com/nav-details?category=7&year=2025&type=1,2022-06-14,2029-06-12,102000000.0
 GIBF1,Global IME Balanced Fund-I,Closed End,Global IME Capital Limted,https://www.globalimecapital.com/mutual-fund/global-ime-balance-fund,2022-07-26,2032-07-25,102576360.0
-NSIF2,NMB Sulav Investment Fund - II,Closed End,NMB Capital Limited,https://www.nmbcl.com.np/navhistory,2022-09-01,2032-08-30,120000000.0
+NSIF2,NMB Sulav Investment Fund - II,Closed End,NMB Capital Limited,https://www.nmbcl.com.np/navhistory,2022-09-01,2032-08-30,122100000.0
 SAGF,Sanima Growth Fund,Closed End,Sanima Capital Limted,https://www.sanima.capital/,2022-11-26,2033-11-25,67253260.0
 NIBLGF,NIBL Growth Fund,Closed End,NIMB Ace Capital Limted,https://nimbacecapital.com/services/mutual-funds/nav-nibl-growth-fund/,2023-01-17,2033-01-16,132000000.0
 SFEF,Sunrise Focused Equity Fund,Closed End,LS Capital Limited,https://lscapital.com.np/services/mutual-fund/scheme/sunrise-focused-equity-fund,2023-02-10,2033-02-10,100000000.0
@@ -76,3 +76,4 @@ CMF2,Citizens Mutual Fund - 2,Closed End,Citizens Capital Limited,,2019-07-06,20
 NMB50,NMB 50,Closed End,NMB Capital Limited,,2019-08-29,2026-08-28,
 MNMF2,Muktinath Mutual Fund 2,Closed End,Muktinath Capital Limited,https://muktinathcapital.com/,2026-10-13,2036-10-13,125000000.0
 NICEF,NIC Asia Equity Opportunity Fund,Closed End,Nic Asia Capital Limited,https://www.nicasiacapital.com/,2026-10-07,2036-10-07,100000000.0
+NICAELIS,NIC Asia Equity Linked Investment Scheme,Open End,,,2026-11-16,,79146837.0
