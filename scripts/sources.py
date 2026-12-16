@@ -20,7 +20,7 @@ log = logging.getLogger("mf")
 
 NEPSEALPHA_NAV_URL = "https://nepsealpha.com/mutual-fund-navs"
 NEPSEALPHA_LIVE_URL = "https://nepsealpha.com/live-prices?symbols={symbols}"
-SHARESANSAR_NAV_URL = "https://www.sharesansar.com/mutual-fund-navs?draw=1&start=0&length=100&type={type}"
+SHARESANSAR_NAV_URL = "https://www.sharesansar.com/mutual-fund-navs?draw=1&start={start}&length=50&type={type}"
 SHARESANSAR_LIVE_URL = "https://www.sharesansar.com/live-trading"
 MEROLAGANI_CHART_URL = ("https://merolagani.com/handlers/TechnicalChartHandler.ashx?type=get_advanced_chart"
                         "&symbol={symbol}&resolution=1D&rangeStartDate={start}&rangeEndDate={end}"

@@ -70,14 +70,27 @@ def attempt(status, name, fn):
 
 
 # ----------------------------------------------------------------- NAVs
+
+def fetch_sharesansar_navs(http, typ: str) -> dict:
+    """ShareSansar serves at most 50 rows a page (asking for more gets HTTP 202), so page through."""
+    out = {}
+    for start in range(0, 200, 50):
+        page = S.parse_sharesansar_navs(
+            http.get(S.SHARESANSAR_NAV_URL.format(type=typ, start=start),
+                     headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
+                     referer="https://www.sharesansar.com/mutual-fund-navs"))
+        new = {k: v for k, v in page.items() if k not in out}
+        out.update(new)
+        if len(page) < 50 or not new:
+            break
+    return out
+
 def update_navs(http, data: Path, status: Status, today: str):
     na = attempt(status, "nepsealpha_nav", lambda: S.parse_nepsealpha_navs(http.get(S.NEPSEALPHA_NAV_URL)))
     ss = {}
     for typ in ("-1", "1"):
-        got = attempt(status, f"sharesansar_nav_{'closed' if typ == '-1' else 'open'}", lambda: S.parse_sharesansar_navs(
-            http.get(S.SHARESANSAR_NAV_URL.format(type=typ),
-                     headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
-                     referer="https://www.sharesansar.com/mutual-fund-navs")))
+        got = attempt(status, f"sharesansar_nav_{'closed' if typ == '-1' else 'open'}",
+                      lambda: fetch_sharesansar_navs(http, typ))
         if got:
             for v in got.values():
                 v["type"] = v["type"] or ("Closed End" if typ == "-1" else "Open End")
