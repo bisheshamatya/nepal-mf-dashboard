@@ -1,0 +1,63 @@
+:root{
+  --ink:#1c2430; --muted:#5d6b7c; --line:#e3e7ec; --bg:#f6f7f9; --card:#fff;
+  --navy:#0b3d6b; --navy2:#13548f; --pos:#127a43; --neg:#b4261c; --amber:#b26b00;
+  --s1:#0b3d6b; --s2:#d9822b; --s3:#2a9d8f; --s4:#8e5ea2; --s5:#c0392b;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Gill Sans MT","Gill Sans",Calibri,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.45}
+a{color:var(--navy2);text-decoration:none} a:hover{text-decoration:underline}
+.top{background:var(--navy);color:#fff;padding:10px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{background:#fff;color:var(--navy);font-weight:700;border-radius:6px;padding:4px 7px;font-size:14px}
+.title{font-size:18px;font-weight:600}
+.sub{font-size:12px;opacity:.8}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:#dbe7f3;padding:6px 10px;border-radius:5px;font-size:14px}
+nav a.active,nav a:hover{background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
+main{max-width:1380px;margin:0 auto;padding:18px 18px 40px}
+footer{max-width:1380px;margin:0 auto;padding:12px 18px 30px;color:var(--muted);font-size:12px}
+h1{font-size:22px;margin:4px 0 14px;font-weight:600}
+h2{font-size:17px;margin:0 0 10px;font-weight:600}
+.loading{padding:60px;text-align:center;color:var(--muted)}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;min-width:0}
+.grid>*{min-width:0}
+.kpi .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.kpi .val{font-size:22px;font-weight:600;margin-top:2px}
+.kpi .note{font-size:12px;color:var(--muted)}
+.pos{color:var(--pos)} .neg{color:var(--neg)} .muted{color:var(--muted)} .amber{color:var(--amber)}
+.chart{width:100%;height:340px}
+.chart.tall{height:420px} .chart.short{height:260px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input,select,button{font:inherit;font-size:14px;padding:6px 9px;border:1px solid #c9d1da;border-radius:5px;background:#fff;color:var(--ink)}
+button{cursor:pointer} button.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.pill{display:inline-block;border:1px solid #c9d1da;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;background:#fff;user-select:none}
+.pill.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff;max-height:75vh}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#eef2f6;position:sticky;top:0;z-index:2;font-weight:600;cursor:pointer;color:#33404f}
+th.l,td.l{text-align:left}
+td.sym{font-weight:600;position:sticky;left:0;background:#fff;z-index:1}
+th.sym{position:sticky;left:0;z-index:3}
+tr:hover td{background:#f5f8fb} tr:hover td.sym{background:#f5f8fb}
+th .arrow{font-size:10px;margin-left:3px;color:var(--muted)}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;background:#eef2f6;color:#33404f}
+.tag.oe{background:#e5f2ea;color:#1d6b3c} .tag.ce{background:#e6eef8;color:#1c4f82} .tag.mt{background:#f1eee8;color:#7a6440}
+.stale{color:var(--amber);font-weight:600}
+.small{font-size:12px} .mt{margin-top:14px}
+.flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.health td,.health th{text-align:left}
+.note-box{background:#fbf8ef;border:1px solid #eadfbe;border-radius:6px;padding:9px 12px;font-size:13px;color:#5a4a1d}
+.method p{max-width:900px} .method h2{margin-top:18px}
+details summary{cursor:pointer;color:var(--navy2);font-size:14px}
+@media (max-width:700px){
+  .two{grid-template-columns:1fr}
+  .chart{height:280px}
+  .title{font-size:16px}
+  nav a{padding:5px 7px;font-size:13px}
+  main{padding:12px 10px 30px}
+  .kpi .val{font-size:19px}
+}

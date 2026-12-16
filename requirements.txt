@@ -1,0 +1,12 @@
+# Data fetching
+beautifulsoup4>=4.12
+lxml>=5.0
+curl_cffi>=0.7
+requests>=2.31
+# Calculations
+numpy>=1.26
+pandas>=2.1
+# Tests
+pytest>=8.0
+# nepalstock.com prices use the `nepse` package, installed separately in the workflow
+# so that a failed install never stops a run.

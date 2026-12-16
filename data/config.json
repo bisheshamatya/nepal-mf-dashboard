@@ -1,0 +1,13 @@
+{
+  "risk_free_rate": 0.03,
+  "risk_free_note": "364-day Treasury bill yield, update when it moves",
+  "dividend_tax_rate": 0.0,
+  "sip_amount": 1000,
+  "sip_day": 15,
+  "risk_window_years": 3,
+  "risk_min_weeks": 26,
+  "stale_days": {
+    "open": 14,
+    "closed": 21
+  }
+}

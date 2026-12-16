@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nepal Mutual Fund Performance Dashboard</title>
+<meta name="claude:search" content="A dashboard of every NEPSE-listed mutual fund in Nepal, open-end and closed-end. Shows NAV, dividend-adjusted returns (TWRR, CAGR), SIP XIRR, closed-end discounts to NAV and risk against the NEPSE index. Has a sortable leaderboard, fund pages with charts, a compare view, a discount monitor and a SIP calculator.">
+<meta name="description" content="Live NAV, returns (TWRR, CAGR, XIRR), SIP results and closed-end discounts for every NEPSE mutual fund.">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">MF</span>
+    <div>
+      <div class="title">Nepal Mutual Fund Dashboard</div>
+      <div class="sub" id="updated">Loading data</div>
+    </div>
+  </div>
+  <nav id="nav">
+    <a href="#/">Overview</a>
+    <a href="#/funds">Leaderboard</a>
+    <a href="#/compare">Compare</a>
+    <a href="#/discount">Closed-end discounts</a>
+    <a href="#/sip">SIP simulator</a>
+    <a href="#/method">Methodology</a>
+  </nav>
+</header>
+<main id="app"><div class="loading">Loading data</div></main>
+<footer>
+  Data: fund NAVs from NepseAlpha and ShareSansar (fund manager publications), prices from ShareSansar, NepseAlpha and nepalstock.com, price and NEPSE history from Merolagani, older history from the original research sheet.
+  Returns are before tax unless stated. Not investment advice.
+</footer>
+<script src="js/app.js"></script>
+</body>
+</html>
