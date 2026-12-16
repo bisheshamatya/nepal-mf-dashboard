@@ -84,7 +84,7 @@ async function overview() {
   </div>
   <div class="grid two mt">
     <div class="card"><h2>1-year return vs NEPSE (NAV, dividends reinvested)</h2><div class="chart" id="c1" style="height:${Math.max(420, ranked.length * 15 + 60)}px"></div></div>
-    <div class="card"><h2>Fund AUM by manager</h2><div class="chart" id="c2" style="height:${Math.max(420, ranked.length * 15 + 60)}px"></div></div>
+    <div class="card"><h2>Fund AUM by manager</h2><div class="small muted" id="c2note"></div><div class="chart" id="c2" style="height:${Math.max(420, ranked.length * 15 + 60)}px"></div></div>
   </div>
   <div class="card mt"><h2>Data freshness</h2>${healthTable()}</div>`;
   const top = ranked.slice().reverse();
@@ -97,14 +97,33 @@ async function overview() {
     graphic: [{ type: "text", right: 10, bottom: 34, style: { text: "Green: beat NEPSE", fill: "#5d6b7c", fontSize: 11 } }],
   });
   const byMgr = {};
-  live.forEach(f => { if (isNum(f.aum)) byMgr[f.manager || "Other"] = (byMgr[f.manager || "Other"] || 0) + f.aum; });
-  const mg = Object.entries(byMgr).sort((a, b) => a[1] - b[1]);
+  live.forEach(f => {
+    if (!isNum(f.aum)) return;
+    const k = (f.manager || "Other").replace(/ Limited| Limted/, "");
+    byMgr[k] = byMgr[k] || { aum: 0, n: 0 };
+    byMgr[k].aum += f.aum; byMgr[k].n += 1;
+  });
+  const mg = Object.entries(byMgr).sort((a, b) => a[1].aum - b[1].aum);
+  const mgTotal = mg.reduce((a, m) => a + m[1].aum, 0) || 1;
+  const fundsWord = n => `${n} fund${n === 1 ? "" : "s"}`;
+  $("#c2note").textContent = `${bn(mgTotal)} across ${mg.length} managers`;
   chart($("#c2"), {
-    grid: { left: 190, right: 30, top: 20, bottom: 30 },
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: v => `NRs. ${v} Bn` },
-    xAxis: { type: "value", axisLabel: { formatter: v => v + " Bn" } },
-    yAxis: { type: "category", data: mg.map(m => m[0].replace(/ Limited| Limted/, "")), axisLabel: { fontSize: 11, interval: 0 } },
-    series: [{ type: "bar", data: mg.map(m => +(m[1] / 1e9).toFixed(2)), itemStyle: { color: "#13548f" }, barMaxWidth: 14 }],
+    grid: { left: 185, right: 160, top: 34, bottom: 12 },
+    tooltip: { trigger: "item", formatter: p => { const m = mg[p.dataIndex]; return `<b>${esc(m[0])}</b><br>${bn(m[1].aum)}<br>${pct(m[1].aum / mgTotal, 1, false)} of fund AUM, ${fundsWord(m[1].n)}`; } },
+    xAxis: { type: "value", position: "top", splitNumber: 4, axisLabel: { formatter: v => v + " Bn", color: "#8a96a3", fontSize: 11, hideOverlap: true },
+             axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: "#eef1f4" } } },
+    yAxis: { type: "category", data: mg.map(m => m[0]), axisLabel: { fontSize: 12, interval: 0, color: "#33414f" },
+             axisLine: { lineStyle: { color: "#c7cdd4" } }, axisTick: { show: false } },
+    series: [{
+      type: "bar", barMaxWidth: 18, barCategoryGap: "38%",
+      data: mg.map((m, i) => ({ value: +(m[1].aum / 1e9).toFixed(2),
+        itemStyle: { color: i === mg.length - 1 ? "#0b3a66" : "#13548f", borderRadius: [0, 3, 3, 0] } })),
+      label: {
+        show: true, position: "right", distance: 6,
+        formatter: p => { const m = mg[p.dataIndex]; return `{v|${(m[1].aum / 1e9).toFixed(2)} Bn}{g|}{s|${pct(m[1].aum / mgTotal, 1, false)} · ${fundsWord(m[1].n)}}`; },
+        rich: { v: { fontWeight: "bold", fontSize: 12, color: "#1c2b3a" }, g: { width: 7 }, s: { fontSize: 11, color: "#8a96a3" } },
+      },
+    }],
   });
 }
 const kpi = (l, v, n) => `<div class="card kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="note">${n}</div></div>`;

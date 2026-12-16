@@ -85,6 +85,16 @@ def fetch_sharesansar_navs(http, typ: str) -> dict:
             break
     return out
 
+
+def guess_manager(name: str, funds) -> str:
+    """A new fund usually shares its first two words with the manager's other funds
+    (for example NIC Asia ...). Use that manager only when it is the single match."""
+    key = " ".join((name or "").lower().split()[:2])
+    if not key:
+        return ""
+    found = {f["manager"] for f in funds if f.get("manager") and " ".join(f["name"].lower().split()[:2]) == key}
+    return found.pop() if len(found) == 1 else ""
+
 def update_navs(http, data: Path, status: Status, today: str):
     na = attempt(status, "nepsealpha_nav", lambda: S.parse_nepsealpha_navs(http.get(S.NEPSEALPHA_NAV_URL)))
     ss = {}
@@ -134,7 +144,7 @@ def update_navs(http, data: Path, status: Status, today: str):
                     m = datetime.fromisoformat(r["maturity"][:10])
                     inc = (m.replace(year=m.year - 10) + timedelta(days=1)).date().isoformat()
                 first_nav = min((d for d, _ in r["navs"]), default=today)
-                known[sym] = {"symbol": sym, "name": r["name"], "type": r["type"], "manager": "", "website": "",
+                known[sym] = {"symbol": sym, "name": r["name"], "type": r["type"], "manager": guess_manager(r["name"], funds), "website": "",
                               "inception": inc or first_nav, "maturity": (r.get("maturity") or "")[:10], "units": r.get("units") or ""}
                 funds.append(known[sym])
                 log.info("New fund added: %s %s", sym, r["name"])
