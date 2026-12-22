@@ -7,18 +7,18 @@
     "rows_added": 0
   },
   "sharesansar_live": {
-    "last_attempt": "2026-12-22 14:00",
+    "last_attempt": "2026-12-22 15:13",
     "ok": true,
-    "note": "as of 2026-12-22 14:00:00",
-    "rows_added": 349,
-    "last_success": "2026-12-22 14:00"
+    "note": "as of 2026-12-22 15:00:00",
+    "rows_added": 362,
+    "last_success": "2026-12-22 15:13"
   },
   "nepsealpha_live": {
-    "last_attempt": "2026-12-22 14:00",
+    "last_attempt": "2026-12-22 15:13",
     "ok": true,
-    "note": "as of 2026-12-22 13:58:14",
-    "rows_added": 44,
-    "last_success": "2026-12-22 14:00"
+    "note": "as of 2026-12-22 14:59:54",
+    "rows_added": 54,
+    "last_success": "2026-12-22 15:13"
   },
   "nepalstock_live": {
     "last_attempt": "2026-12-22 14:00",
