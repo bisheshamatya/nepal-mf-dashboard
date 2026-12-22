@@ -7,25 +7,25 @@
     "rows_added": 0
   },
   "sharesansar_live": {
-    "last_attempt": "2026-12-21 16:17",
+    "last_attempt": "2026-12-22 11:39",
     "ok": true,
-    "note": "as of 2026-12-21 15:00:00",
-    "rows_added": 353,
-    "last_success": "2026-12-21 16:17"
+    "note": "as of 2026-12-22 11:39:00",
+    "rows_added": 275,
+    "last_success": "2026-12-22 11:39"
   },
   "nepsealpha_live": {
-    "last_attempt": "2026-12-21 16:17",
+    "last_attempt": "2026-12-22 11:39",
     "ok": true,
-    "note": "as of 2026-12-21 14:59:59",
-    "rows_added": 54,
-    "last_success": "2026-12-21 16:17"
+    "note": "as of 2026-12-22 11:38:36",
+    "rows_added": 27,
+    "last_success": "2026-12-22 11:39"
   },
   "nepalstock_live": {
-    "last_attempt": "2026-12-21 14:27",
+    "last_attempt": "2026-12-22 11:39",
     "ok": true,
-    "note": "as of 2026-12-21 14:26:59.506337",
-    "rows_added": 344,
-    "last_success": "2026-12-21 14:27"
+    "note": "as of 2026-12-22 11:38:58.535006",
+    "rows_added": 276,
+    "last_success": "2026-12-22 11:39"
   },
   "merolagani_history": {
     "last_attempt": "2026-12-21 16:17",
